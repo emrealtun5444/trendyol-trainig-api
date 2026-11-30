@@ -37,10 +37,12 @@ public class OrderEntity extends AbstractEntity {
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    //@Fetch(FetchMode.JOIN)
     @JoinColumn(name = "user_id")
     private UserEntity user;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    //@Fetch(FetchMode.JOIN)
     @JoinColumn(name = "fulfilment_address_id")
     private FulfilmentAddressEntity fulfilmentAddress;
 
@@ -50,10 +52,10 @@ public class OrderEntity extends AbstractEntity {
 
     @Builder.Default
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "order", cascade = CascadeType.PERSIST)
-    @Fetch(FetchMode.SUBSELECT)
+   // @Fetch(FetchMode.SUBSELECT)
     //@Fetch(FetchMode.JOIN)
-    //@Fetch(FetchMode.SELECT)
-    @BatchSize(size=2)
+    @Fetch(FetchMode.SELECT)
+   // @BatchSize(size=2)
     private Set<OrderItemEntity> orderItems = new LinkedHashSet<>();
 
     public static OrderEntity create(Order orderRequest) {
@@ -101,6 +103,10 @@ public class OrderEntity extends AbstractEntity {
                         .address(fulfilmentAddress.getAddress())
                         .build())
                 .build();
+    }
+
+    public void changeStatus(Status status) {
+        this.status = status;
     }
 
 

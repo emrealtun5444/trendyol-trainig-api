@@ -19,7 +19,7 @@ public class RestLoggingInterceptor implements HandlerInterceptor {
 
     @Override
     public void afterCompletion(HttpServletRequest request, HttpServletResponse response, Object handler, Exception ex) {
-        ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request);
+        ContentCachingRequestWrapper requestWrapper = new ContentCachingRequestWrapper(request, 10000);
         ContentCachingResponseWrapper responseWrapper = new ContentCachingResponseWrapper(response);
         String queryString = extractStringIfNotNull(requestWrapper.getQueryString());
 

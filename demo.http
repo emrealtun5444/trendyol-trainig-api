@@ -1,0 +1,202 @@
+@baseUrl = http://localhost:8080
+@caseId = fetch-select
+
+### Gerçek sipariş detayı: @Transactional servis → Repository → DTO
+GET {{baseUrl}}/api/presentation/orders/1
+
+### Fetch planlı sipariş detayı: JOIN FETCH + DTO
+GET {{baseUrl}}/api/presentation/orders/1/with-items
+
+### Hatalı gerçek HTTP yolu: OSIV false, transaction'sız DTO mapping → LazyInitializationException
+GET {{baseUrl}}/api/presentation/orders/1/without-transaction
+
+### Gerçek sipariş liste ekranı
+GET {{baseUrl}}/api/presentation/orders
+
+### Seçilen konunun hatalı/doğru kaynak kodu
+GET {{baseUrl}}/api/demo/lessons/{{caseId}}
+
+### Hatalı ve doğru kullanımı birlikte çalıştır
+POST {{baseUrl}}/api/demo/cases/{{caseId}}/comparison
+
+### Renkli kod ağacındaki dosyalar
+GET {{baseUrl}}/api/demo/sources
+
+### Case listesi
+GET {{baseUrl}}/api/demo/cases
+
+### Fetch Type: LAZY — slayt 3
+# İlişki ilk erişimde yüklenir.
+POST {{baseUrl}}/api/demo/cases/fetch-lazy
+
+### Fetch Type: EAGER — slayt 3
+# EAGER tek sorgu garantisi vermez; ek SELECT'leri gözle.
+POST {{baseUrl}}/api/demo/cases/fetch-eager
+
+### FetchMode.SELECT / N+1 — slayt 4–5, 10
+# Altı sipariş: bir ana sorgu ve altı koleksiyon sorgusu.
+POST {{baseUrl}}/api/demo/cases/fetch-select
+
+### @BatchSize(3) — slayt 6, 10
+# Aynı altı koleksiyonu üçlü gruplarla yükle.
+POST {{baseUrl}}/api/demo/cases/fetch-batch
+
+### FetchMode.SUBSELECT — slayt 7, 10
+# Ana sorgu ve tüm koleksiyonlar için bir alt sorgu.
+POST {{baseUrl}}/api/demo/cases/fetch-subselect
+
+### @Fetch(JOIN) — slayt 8
+# Doğrudan entity lookup ile mapping'deki JOIN'i göster.
+POST {{baseUrl}}/api/demo/cases/fetch-join-mapping
+
+### JPQL JOIN FETCH — slayt 8–10
+# Altı sipariş ve 18 kalem tek SELECT ile gelir.
+POST {{baseUrl}}/api/demo/cases/fetch-join
+
+### EntityGraph — slayt 9–10
+# Repository üzerinde fetch planı tanımla.
+POST {{baseUrl}}/api/demo/cases/entity-graph
+
+### Interface Projection — slayt 11
+# Sadece id ve status kolonlarını seç.
+POST {{baseUrl}}/api/demo/cases/projection-interface
+
+### Class / Record Projection — slayt 11
+# JPQL constructor expression ve Java record DTO.
+POST {{baseUrl}}/api/demo/cases/projection-record
+
+### Page + COUNT — slayt 12
+# Toplam kayıt sayısını hesaplayan COUNT sorgusunu gözle.
+POST {{baseUrl}}/api/demo/cases/pagination-page
+
+### Slice — slayt 12
+# COUNT yerine size+1 kayıt ile hasNext hesapla.
+POST {{baseUrl}}/api/demo/cases/pagination-slice
+
+### Collection Fetch + Pagination — slayt 12
+# Önce parent ID'leri sayfala, ardından ilişkileri yükle.
+POST {{baseUrl}}/api/demo/cases/pagination-collection
+
+### Specifications + JOIN — slayt 13
+# Status ve müşteri email kriterlerini AND ile birleştir.
+POST {{baseUrl}}/api/demo/cases/specification
+
+### Native SQL — slayt 13
+# Status bazında GROUP BY sorgusu.
+POST {{baseUrl}}/api/demo/cases/native-query
+
+### Cascade PERSIST — slayt 14
+# Parent persist edildiğinde child ve adres de kaydedilir.
+POST {{baseUrl}}/api/demo/cases/cascade-persist
+
+### Cascade MERGE — slayt 14
+# Detached graph'ı managed kopyaya birleştir.
+POST {{baseUrl}}/api/demo/cases/cascade-merge
+
+### Cascade REMOVE — slayt 14
+# Parent delete child'ları siler; ortak tag korunur.
+POST {{baseUrl}}/api/demo/cases/cascade-remove
+
+### Cascade ALL / REFRESH / DETACH — slayt 14
+# ALL, PERSIST/MERGE/REMOVE dışında REFRESH ve DETACH içerir.
+POST {{baseUrl}}/api/demo/cases/cascade-all
+
+### orphanRemoval — slayt 14
+# Koleksiyondan çıkan child silinir; parent kalır.
+POST {{baseUrl}}/api/demo/cases/orphan-removal
+
+### JPA Relationships — slayt 15
+# OneToOne, ManyToOne, OneToMany ve ManyToMany; ilişki sahibi.
+POST {{baseUrl}}/api/demo/cases/relationships
+
+### MappedSuperclass — slayt 16
+# Ortak audit alanı alt tablolara taşınır.
+POST {{baseUrl}}/api/demo/cases/inheritance-mapped-superclass
+
+### SINGLE_TABLE — slayt 17
+# Tek tablo ve discriminator kolonu.
+POST {{baseUrl}}/api/demo/cases/inheritance-single-table
+
+### JOINED — slayt 18
+# Base/subclass tabloları LEFT JOIN ile okunur.
+POST {{baseUrl}}/api/demo/cases/inheritance-joined
+
+### TABLE_PER_CLASS — slayt 19
+# Polimorfik sorguda UNION ALL oluşur.
+POST {{baseUrl}}/api/demo/cases/inheritance-table-per-class
+
+### Hibernate Lifecycle / Dirty Checking — slayt 20–24
+# Transient → managed → detached → merge → removed.
+POST {{baseUrl}}/api/demo/cases/entity-lifecycle
+
+### SEQUENCE + Batch Insert — slayt 25
+# 60 insert, batch_size=20; gerçek JDBC batch sayısını gözle.
+POST {{baseUrl}}/api/demo/cases/batch-sequence
+
+### IDENTITY + Insert — slayt 25
+# 20 insert: IDENTITY insert batching'i engeller.
+POST {{baseUrl}}/api/demo/cases/batch-identity
+
+### First Level Cache — slayt 26
+# Aynı persistence context: iki find, tek entity SELECT.
+POST {{baseUrl}}/api/demo/cases/cache-first-level
+
+### Second Level Cache — slayt 27
+# İki ayrı transaction/persistence context arasında Hibernate JCache hit.
+POST {{baseUrl}}/api/demo/cases/cache-second-level
+
+### Composite Index / EXPLAIN — slayt 28
+# (customer_id, status) indeksi ve leftmost prefix sorgusunu karşılaştır.
+POST {{baseUrl}}/api/demo/cases/index-strategy
+
+### Propagation REQUIRED — slayt 30
+# Child outer transaction'a katılır; tamamı rollback olur.
+POST {{baseUrl}}/api/demo/cases/tx-required
+
+### Propagation REQUIRES_NEW — slayt 30
+# Outer rollback olurken inner commit kalır; ek connection kullanılır.
+POST {{baseUrl}}/api/demo/cases/tx-requires-new
+
+### Propagation SUPPORTS — slayt 30
+# Transaction varsa katılır, yoksa oluşturmaz.
+POST {{baseUrl}}/api/demo/cases/tx-supports
+
+### Propagation NOT_SUPPORTED — slayt 30
+# Mevcut transaction geçici olarak askıya alınır.
+POST {{baseUrl}}/api/demo/cases/tx-not-supported
+
+### Propagation MANDATORY — slayt 30
+# Transaction yoksa hata verir.
+POST {{baseUrl}}/api/demo/cases/tx-mandatory
+
+### Propagation NEVER — slayt 30
+# Transaction varsa hata verir.
+POST {{baseUrl}}/api/demo/cases/tx-never
+
+### NESTED: JPA Sınırlaması — slayt 31
+# Varsayılan JpaTransactionManager nested transaction desteklemez.
+POST {{baseUrl}}/api/demo/cases/tx-nested-jpa
+
+### NESTED: JDBC Savepoint — slayt 31
+# Inner savepoint rollback, outer commit.
+POST {{baseUrl}}/api/demo/cases/tx-nested-jdbc
+
+### readOnly — slayt 32
+# Hibernate dirty checking optimizasyonunu DB'den doğrula.
+POST {{baseUrl}}/api/demo/cases/tx-read-only
+
+### Transaction Timeout — slayt 33
+# Bir saniyelik deadline sonraki DB erişiminde kontrol edilir.
+POST {{baseUrl}}/api/demo/cases/tx-timeout
+
+### Checked Exception: Default — slayt 34
+# Checked exception varsayılan olarak commit eder.
+POST {{baseUrl}}/api/demo/cases/tx-checked-default
+
+### Checked Exception: rollbackFor — slayt 34
+# rollbackFor ile checked exception rollback olur.
+POST {{baseUrl}}/api/demo/cases/tx-rollback-for
+
+### open-in-view=false — slayt 29
+# Detached lazy ilişki erişiminde beklenen LazyInitializationException.
+POST {{baseUrl}}/api/demo/cases/open-in-view

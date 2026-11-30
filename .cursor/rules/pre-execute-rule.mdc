@@ -1,0 +1,44 @@
+---
+alwaysApply: true
+---
+name: check-prerequisites
+label: Check Prerequisites Before Execution
+description: >
+  Ensures all necessary conditions are met before executing a project-related operation.
+  This rule should be implemented following Domain-Driven Design principles and respect Hexagonal Architecture boundaries.
+  It must avoid N+1 query issues, utilize Java Streams for collection processing, and be performance-oriented.
+  If any database changes are involved, a corresponding Liquibase migration script must be provided.
+
+type: PROJECT_RULE
+phase: PRE_EXECUTE
+language: JAVA
+enabled: true
+executionMode: SYNC
+
+tags:
+  - domain-driven-design
+  - hexagonal-architecture
+  - performance
+  - stream-api
+  - liquibase
+  - postgres
+
+guidelines:
+  - Follow Domain-Driven Design principles (e.g., use of aggregates, value objects)
+  - Apply Hexagonal Architecture (decouple infrastructure from domain logic)
+  - Prevent N+1 query problems (use fetch joins or batch fetching where needed)
+  - Use Java Stream API for collection processing
+  - Optimize for performance and scalability
+  - Include a Liquibase migration script for any database-related changes
+  - When performing any database operation, use the `postgres-personel` MCP to access the `order` database
+  - Refer to previous examples in `liquibase/changelog/changes/*` when in doubt
+
+reviewChecklist:
+  - Are Domain-Driven Design principles followed?
+  - Does the implementation respect Hexagonal Architecture boundaries?
+  - Are there any potential N+1 query problems?
+  - Is Java Stream API used instead of traditional loops?
+  - Is the rule designed with performance in mind?
+  - Is a Liquibase migration script included for database changes?
+  - Are database operations routed through the correct MCP (`postgres-personel`) and target database (`order`)?
+  - Is the code clean, readable, and maintainable?

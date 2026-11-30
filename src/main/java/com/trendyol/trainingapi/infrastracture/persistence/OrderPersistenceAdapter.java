@@ -26,6 +26,12 @@ public class OrderPersistenceAdapter implements OrderPersistencePort {
     @Override
     @Transactional(propagation = Propagation.REQUIRED)
     public void save(Order order) {
+        if (order.getOrderId() != null) {
+            // Update the managed row instead of inserting a duplicate order and children.
+            orderRepository.findById(order.getOrderId()).orElseThrow()
+                    .changeStatus(com.trendyol.trainingapi.infrastracture.persistence.entity.enm.Status.valueOf(order.getStatus().name()));
+            return;
+        }
         orderRepository.save(OrderEntity.create(order));
     }
 
@@ -51,7 +57,7 @@ public class OrderPersistenceAdapter implements OrderPersistencePort {
     @Override
     @Transactional(readOnly = true)
     public List<Order> findOrders() {
-        //return orderRepository.findOrders().stream().map(OrderEntity::toOrder).collect(Collectors.toList());
+       // return orderRepository.findOrders().stream().map(OrderEntity::toOrder).collect(Collectors.toList());
         return orderRepository.findAll().stream().map(OrderEntity::toOrder).collect(Collectors.toList());
     }
 

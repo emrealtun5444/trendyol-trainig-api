@@ -14,6 +14,7 @@ import com.trendyol.trainingapi.application.dto.response.OrderUserModel;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
@@ -31,6 +32,7 @@ public class OrderInputPort implements OrderUseCase {
         orderPersistencePort.save(order);
     }
 
+    @Transactional
     public void updateOrderStatus(Long orderId, OrderUpdateRequest orderUpdateRequest) {
         var orderOptional = orderPersistencePort.findById(orderId);
         if (orderOptional.isEmpty()) {

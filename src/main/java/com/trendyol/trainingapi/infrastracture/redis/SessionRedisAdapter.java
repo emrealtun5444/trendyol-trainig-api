@@ -6,10 +6,12 @@ import com.trendyol.trainingapi.application.annotation.Adapter;
 import com.trendyol.trainingapi.infrastracture.redis.entity.SessionInfoEntity;
 import com.trendyol.trainingapi.infrastracture.redis.repository.SessionInfoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 
 import java.util.Optional;
 
 @Adapter
+@Profile("!demo")
 @RequiredArgsConstructor
 public class SessionRedisAdapter implements SessionPort {
 

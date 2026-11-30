@@ -1,6 +1,7 @@
-FROM openjdk:17-oracle AS build-project
+FROM eclipse-temurin:25-jre
 VOLUME /tmp
 ARG JAR_FILE=target/*.jar
 COPY ${JAR_FILE} app.jar
 ENV JAVA_OPTS=""
-ENTRYPOINT ["java","-jar","-Dspring.profiles.active=prod","/app.jar"]
+ENV SPRING_PROFILES_ACTIVE=prod
+ENTRYPOINT ["java","-jar","/app.jar"]

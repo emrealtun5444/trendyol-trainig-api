@@ -2,11 +2,14 @@ package com.trendyol.trainingapi.infrastracture.persistence.repository;
 
 import com.trendyol.trainingapi.infrastracture.persistence.entity.UserEntity;
 import com.trendyol.trainingapi.application.searchcriteria.SearchCriteria;
+import jakarta.persistence.criteria.Join;
+import jakarta.persistence.criteria.JoinType;
 import org.springframework.data.jpa.domain.Specification;
 
 public class UserSpecification {
     public static Specification<UserEntity> withCriteria(SearchCriteria criteria) {
         return (root, query, builder) -> {
+           // Join<Object, Object> addressJoin = root.join("address", JoinType.LEFT);
             switch (criteria.getOperation()) {
                 case  GREATER_THAN -> {
                     return builder.greaterThanOrEqualTo(

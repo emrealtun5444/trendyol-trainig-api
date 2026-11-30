@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Spring Data JPA · Canlı Demo</title>
+  <link rel="stylesheet" href="/demo/style.css">
+  <link rel="stylesheet" href="/demo/presentation.css">
+  <link rel="stylesheet" href="/demo/light-theme.css">
+  <script src="/demo/vendor/highlight.min.js" defer></script>
+  <script src="/demo/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div><span class="eyebrow">EMRE ALTUN · CANLI SUNUM</span><h1>Spring Data JPA <span>& Transaction Management</span></h1></div><div class="external-links"><a href="/h2-console/" target="_blank" rel="noopener">H2 veritabanını aç ↗</a><a href="/swagger-ui.html" target="_blank" rel="noopener">API dokümanını aç ↗</a></div></header>
+  <main>
+    <aside><div class="sidebar-tabs"><button id="topics-nav" class="secondary" aria-pressed="true">Senaryolar</button><button id="files-nav" class="secondary" aria-pressed="false">Kaynak dosyaları</button></div><label for="search">Sunumda bul</label><input id="search" placeholder="Konu, slayt veya dosya ara" type="search"><p id="case-count"></p><div class="sidebar-scroll"><nav id="cases" aria-label="Demo senaryoları"></nav><nav id="files" aria-label="Java kaynak dosyaları" hidden></nav></div><div class="scenario-navigation"><button id="previous" class="secondary" aria-label="Önceki senaryo" disabled>← Önceki</button><span id="case-position"></span><button id="next" class="secondary" aria-label="Sonraki senaryo" disabled>Sonraki →</button></div></aside>
+    <section class="workspace">
+      <div class="case-topline"><p id="slides" class="eyebrow"></p><div class="utility-menus">
+        <details id="display-menu" class="utility-menu"><summary>Sunum ayarları</summary><div class="menu-content"><button id="code-only" aria-pressed="false">Açıklamaları gizle</button><p>Kodlara odaklanır. Çalıştırınca sonuçlar yeniden görünür.</p><div class="font-controls"><span>Kod yazı boyutu</span><button id="font-smaller" aria-label="Kod yazısını küçült" title="Kod yazısını küçült">−</button><output id="font-size-value">15 px</output><button id="font-larger" aria-label="Kod yazısını büyüt" title="Kod yazısını büyüt">+</button></div></div></details>
+        <details id="tools-menu" class="utility-menu"><summary>Ek gösterimler</summary><div class="menu-content"><button id="run" disabled>Yalnızca seçili örneği çalıştır</button><p>Tek örneğin dönen verisini ve SQL'ini açar.</p><button id="compare" disabled>5 fetch yöntemini karşılaştır</button><p>SELECT, Batch, SUBSELECT, JOIN ve EntityGraph sorgu sayılarını gösterir.</p></div></details>
+      </div></div>
+      <div class="case-header"><h2 id="title">Senaryolar yükleniyor…</h2><p id="explanation"></p></div>
+      <p class="notice">Hazır veri: 6 sipariş · 18 kalem · 6 müşteri. Her çalıştırmadan sonra veri korunur.</p>
+      <div id="status" role="status" aria-live="polite">Soldan bir konu seç ve çalıştır.</div>
+      <div id="flow-steps" class="tabs flow-steps" role="tablist" aria-label="Sunum adımları"><button id="entities-tab" role="tab" aria-selected="true" data-panel="entities"><span class="step-number">1</span><span><strong>Entity'yi incele</strong><small>Model ve annotation'ları göster</small></span></button><button id="lesson-tab" role="tab" aria-selected="false" data-panel="lesson"><span class="step-number">2</span><span><strong>Kodu karşılaştır</strong><small>Hatalı ve doğru satırları anlat</small></span></button><button id="results-tab" role="tab" aria-selected="false" data-panel="results"><span class="step-number">3</span><span><strong>Canlı sonucu gör</strong><small>Dönen veri ve SQL'i incele</small></span></button></div>
+      <button id="source-back" class="link-button" hidden>← Senaryoya dön</button>
+      <div id="single-tabs" class="single-tabs" role="tablist" aria-label="Seçili örneğin çıktısı" hidden><span>Yalnızca seçili örnek</span><button id="sql-tab" role="tab" aria-selected="true" data-single-panel="sql">Üretilen SQL</button><button id="data-tab" role="tab" aria-selected="false" data-single-panel="data">Dönen veri</button></div>
+      <div id="metrics" class="metrics" hidden></div>
+      <div id="highlight-legend" class="highlight-legend"><span class="legend-bad">✕ Sorunlu satır</span><span class="legend-good">✓ Düzeltme</span><span class="legend-shared">• Ortak kod / mapping</span><span>Satıra gel → açıklamasını gör</span></div>
+      <div id="entities-panel" role="tabpanel" aria-labelledby="entities-tab"><p id="entity-note"></p><p id="mapping-note" class="hint"></p><div class="step-actions"><span>Modeli inceledikten sonra kodu karşılaştır.</span><button id="show-scenario" disabled>Senaryo kodunu göster →</button></div><div class="lesson-columns">
+        <article class="lesson-card entity-card bad"><div class="lesson-label">Hatalı senaryonun entity tasarımı</div><label for="bad-entity-select">İlgili model</label><select id="bad-entity-select"></select><p id="bad-entity-effect" class="entity-effect"></p><button id="bad-entity-file" class="file-link"></button><div class="code-wrap"><pre id="bad-entity-lines" class="gutter" aria-hidden="true"></pre><pre id="bad-entity-code"></pre></div></article>
+        <article class="lesson-card entity-card good"><div class="lesson-label">Doğru senaryonun entity tasarımı</div><label for="good-entity-select">İlgili model</label><select id="good-entity-select"></select><p id="good-entity-effect" class="entity-effect"></p><button id="good-entity-file" class="file-link"></button><div class="code-wrap"><pre id="good-entity-lines" class="gutter" aria-hidden="true"></pre><pre id="good-entity-code"></pre></div></article>
+      </div></div>
+      <div id="lesson-panel" role="tabpanel" aria-labelledby="lesson-tab" hidden><p id="lesson-context"></p><div class="step-actions"><span>İki kullanım H2 üzerinde çalışır; sonuçlar otomatik açılır.</span><button id="run-scenario" disabled>Karşılaştırmayı çalıştır →</button></div><h3 class="code-layer-heading">Servis katmanı <span>Transaction sınırı ve iş akışı</span></h3><div class="lesson-columns">
+        <article class="lesson-card bad"><div class="lesson-label">✕ Hatalı kullanım / varsayım</div><p id="bad-explanation"></p><button id="bad-file" class="file-link"></button><div class="code-wrap"><pre id="bad-lines" class="gutter" aria-hidden="true"></pre><pre id="bad-code"></pre></div></article>
+        <article class="lesson-card good"><div class="lesson-label">✓ Bu senaryo için doğru kullanım</div><p id="good-explanation"></p><button id="good-file" class="file-link"></button><div class="code-wrap"><pre id="good-lines" class="gutter" aria-hidden="true"></pre><pre id="good-code"></pre></div></article>
+      </div><section id="repository-layer" class="repository-layer" aria-labelledby="repository-heading"><h3 id="repository-heading" class="code-layer-heading">Repository katmanı <span>Servisin çağırdığı metot ve sorgu</span></h3><p id="repository-note" class="hint"></p><div id="repository-columns" class="lesson-columns"><div id="bad-repositories" class="repository-list" aria-label="Hatalı senaryonun repository kodu"></div><div id="good-repositories" class="repository-list" aria-label="Doğru senaryonun repository kodu"></div></div></section></div>
+      <details id="related-code" class="related-code" hidden><summary>İlgili kaynak dosyalarını aç</summary><div id="related-code-list"></div></details>
+      <div id="results-panel" role="tabpanel" aria-labelledby="results-tab" hidden><p id="results-intro">Senaryoyu çalıştırınca iki kullanımın sonucu ve SQL'leri burada görünecek.</p><div id="run-summary" class="run-summary" hidden></div><div class="step-actions"><div class="result-back-links"><button id="back-to-entities" class="link-button">Entity'yi tekrar incele</button><button id="back-to-scenario" class="link-button">Kodu tekrar göster</button></div><button id="run-pair" disabled>Karşılaştırmayı tekrar çalıştır</button></div><div class="lesson-columns">
+        <article class="lesson-card bad"><div class="lesson-label">✕ Hatalı kullanımın sonucu</div><div id="bad-output" class="execution-output" hidden></div></article>
+        <article class="lesson-card good"><div class="lesson-label">✓ Doğru kullanımın sonucu</div><div id="good-output" class="execution-output" hidden></div></article>
+      </div></div>
+      <div id="sql-panel" role="tabpanel" aria-labelledby="sql-tab" hidden><p class="hint">SQL listesi hazırlanmış ifadeleri gösterir. Batch sayacı gerçek JDBC executeBatch çağrılarını sayar; SQL sayısı round trip sayısı değildir.</p><pre id="sql">Örneği çalıştırdığında sorgular burada görünecek.</pre></div>
+      <div id="data-panel" role="tabpanel" aria-labelledby="data-tab" hidden><pre id="data">Henüz sonuç yok.</pre></div>
+      <div id="fetch-panel" role="tabpanel" aria-labelledby="results-tab" hidden><h3>5 fetch yöntemini karşılaştır</h3><p class="hint">Aynı 6 sipariş ve 18 kalem; yalnızca yükleme stratejisi değişir.</p><div id="comparison" hidden></div><div class="step-actions"><button id="fetch-back" class="link-button">Seçili senaryoya dön</button><button id="fetch-repeat" disabled>Fetch karşılaştırmasını tekrar çalıştır</button></div></div>
+      <div id="code-panel" role="region" aria-labelledby="source-heading" hidden><h3 id="source-heading">Kaynak dosyasını incele</h3><label for="source">Açılacak dosya</label><select id="source"></select><p id="source-path" class="hint"></p><div class="code-wrap"><pre id="source-lines" class="gutter" aria-hidden="true"></pre><pre id="code"></pre></div></div>
+    </section>
+  </main>
+</body>
+</html>
