@@ -22,7 +22,7 @@ public class DemoSources {
     static {
         var files = new ArrayList<File>();
         for (String name : List.of("FetchExamples", "QueryExamples", "EntityExamples", "CacheExamples", "TransactionExamples", "TransactionSteps", "PitfallExamples",
-                "DemoCodeDetails", "DemoTableDesigns", "DemoSqlFormatting", "JdbcNestedService", "JdbcTransactionSteps", "DemoRepositoryCodes", "DemoOrderRepository", "BatchOrderRepository", "SubselectOrderRepository", "EagerOrderRepository", "JoinOrderRepository",
+                "TransactionFlowService", "DemoRollbackSandbox", "DemoSeeder", "DemoCodeDetails", "DemoTableDesigns", "DemoSqlFormatting", "JdbcNestedService", "JdbcTransactionSteps", "DemoRepositoryCodes", "DemoOrderRepository", "BatchOrderRepository", "SubselectOrderRepository", "EagerOrderRepository", "JoinOrderRepository",
                 "DemoCustomerRepository", "DemoProductRepository", "DemoAuditRepository", "CustomerReadService", "ProductReadService", "OrderCard", "OrderListResult", "DemoFixtureIds",
                 "PresentationOrderController", "PresentationOrderErrors", "OrderView", "OrderSummary", "DemoCase", "DemoConfiguration", "DemoRunner", "DemoLessons", "DemoEntityDesigns", "DemoHighlights", "DemoSources", "DemoController", "DemoHomeController", "SqlTrace", "BatchTrace", "DemoSessionAdapter"))
             files.add(new File(name + ".java", name + ".java", "Örnekler ve altyapı"));

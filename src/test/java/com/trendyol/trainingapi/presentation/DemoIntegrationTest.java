@@ -1,23 +1,21 @@
 package com.trendyol.trainingapi.presentation;
 
-import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.context.annotation.Import;
 import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("demo")
+@Import(DemoFixtureAssertions.class)
 class DemoIntegrationTest {
     @Autowired DemoRunner runner;
-    @Autowired EntityManager em;
-    @Autowired PlatformTransactionManager manager;
+    @Autowired DemoFixtureAssertions fixtureAssertions;
     @Autowired DemoLessons lessons;
     @Autowired DemoSources sources;
     @Autowired DemoFixtureIds fixtureIds;
@@ -47,12 +45,7 @@ class DemoIntegrationTest {
                 .PUT(java.net.http.HttpRequest.BodyPublishers.ofString("{\"status\":\"SHIPPED\"}")).build();
         var response = client.send(update, java.net.http.HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(200);
-        new TransactionTemplate(manager).executeWithoutResult(tx -> {
-            assertThat(em.createQuery("select count(o) from OrderEntity o", Long.class).getSingleResult()).isEqualTo(1L);
-            var order = em.find(com.trendyol.trainingapi.infrastracture.persistence.entity.OrderEntity.class, 1L);
-            assertThat(order.getStatus()).isEqualTo(com.trendyol.trainingapi.infrastracture.persistence.entity.enm.Status.SHIPPED);
-            order.changeStatus(com.trendyol.trainingapi.infrastracture.persistence.entity.enm.Status.CREATED);
-        });
+        fixtureAssertions.verifyOrderUpdateAndRestore();
     }
     @Test void homeKeepsTheSelectedScenarioAndCodeViewInTheBrowserUrl() throws Exception {
         var client = java.net.http.HttpClient.newHttpClient();
@@ -251,6 +244,24 @@ class DemoIntegrationTest {
         assertThat(DemoSqlFormatting.format("select '--literal' from demo_order"))
                 .contains("'--literal'");
     }
+    @Test void annotationBoundariesPreservePropagationAndAllViewedSourcesAvoidManualTransactionControl() {
+        for (var file : sources.files()) assertThat(sources.read(file.name())).as(file.name())
+                .doesNotContain("TransactionTemplate", "setPropagationBehavior", "setRollbackOnly", "getTransaction(");
+        assertThat(data(runner.run(DemoCase.SUPPORTS))).containsEntry("outsideTransaction", false).containsEntry("insideTransaction", true);
+        assertThat(data(runner.run(DemoCase.NOT_SUPPORTED))).containsEntry("before", true).containsEntry("insideNotSupported", false).containsEntry("after", true);
+        var mandatory = runner.compare(DemoCase.MANDATORY);
+        assertThat(mandatory.bad().outcome()).isEqualTo("expected-error");
+        assertThat(data(mandatory.good().result())).containsEntry("transactionActive", true);
+        var never = runner.compare(DemoCase.NEVER);
+        assertThat(never.bad().outcome()).isEqualTo("expected-error");
+        assertThat(data(never.good().result())).containsEntry("transactionActive", false);
+        var atomic = runner.compare(DemoCase.REQUIRED);
+        assertThat(data(atomic.bad().result())).containsEntry("innerCommittedRows", 1L).containsEntry("outerCommittedRows", 0L);
+        assertThat(data(atomic.good().result())).containsEntry("committedRows", 0L);
+        var suspended = runner.compare(DemoCase.NOT_SUPPORTED);
+        assertThat(data(suspended.bad().result())).containsEntry("rowsSurvivingOuterRollback", 1);
+        assertFixture();
+    }
     @Test void entityDesignsShowAnnotationsThatActuallyControlTheCases() {
         var batch = lessons.describe(DemoCase.BATCH).entities();
         assertThat(batch.sameMapping()).isFalse();
@@ -345,16 +356,7 @@ class DemoIntegrationTest {
         assertThat(runner.run(DemoCase.TABLE).sql()).anyMatch(s -> s.toLowerCase().contains("union all"));
     }
     private void assertFixture() {
-        new TransactionTemplate(manager).executeWithoutResult(tx -> {
-            assertThat(em.createQuery("select count(o) from DemoOrder o", Long.class).getSingleResult()).isEqualTo(6L);
-            assertThat(em.createQuery("select count(i) from DemoItem i", Long.class).getSingleResult()).isEqualTo(18L);
-            assertThat(em.createQuery("select count(c) from DemoCustomer c", Long.class).getSingleResult()).isEqualTo(6L);
-            assertThat(em.createQuery("select count(a) from DemoAudit a", Long.class).getSingleResult()).isZero();
-            assertThat(em.createQuery("select count(p) from NoCascadeParent p", Long.class).getSingleResult()).isZero();
-            assertThat(em.createQuery("select count(c) from NoCascadeChild c", Long.class).getSingleResult()).isZero();
-            assertThat(em.createQuery("select count(i) from DemoIdentityRow i", Long.class).getSingleResult()).isZero();
-            assertThat(em.createQuery("select count(c) from DemoCustomer c where c.name like 'Müşteri %'", Long.class).getSingleResult()).isEqualTo(6L);
-        });
+        fixtureAssertions.verifyPresentationFixture();
     }
     @SuppressWarnings("unchecked") private Map<String, Object> data(DemoRunner.Result result) {
         if (result.data() instanceof Map<?, ?> map) return (Map<String, Object>) map;

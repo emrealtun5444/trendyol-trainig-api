@@ -5,9 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.*;
-import org.springframework.transaction.support.TransactionSynchronizationManager;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.IllegalTransactionStateException;
+import org.springframework.transaction.NestedTransactionNotSupportedException;
 import javax.sql.DataSource;
 import java.util.Map;
 import java.util.UUID;
@@ -15,7 +14,7 @@ import java.util.UUID;
 @Service @Profile("demo") @RequiredArgsConstructor
 public class TransactionExamples {
     private final TransactionSteps steps;
-    private final PlatformTransactionManager manager;
+    private final TransactionFlowService flows;
     private final EntityManager em;
     private final DataSource dataSource;
     private final DemoFixtureIds fixtureIds;
@@ -25,47 +24,39 @@ public class TransactionExamples {
     public Object required() {
         var token = UUID.randomUUID().toString();
         try {
-            new TransactionTemplate(manager).executeWithoutResult(tx -> {
-                steps.required(token);
-                throw new DemoRollback();
-            });
-        } catch (DemoRollback expected) { /* Inspect committed state outside the failed transaction. */ }
+            flows.requiredAndFail(token);
+        } catch (TransactionFlowService.OrderProcessingException expected) { /* Inspect committed state after the service rolls back. */ }
         return Map.of("committedRows", count(token), "sharedTransactionRolledBack", true);
     }
     public Object requiresNew() {
         var token = UUID.randomUUID().toString();
         try {
-            new TransactionTemplate(manager).executeWithoutResult(tx -> {
-                steps.required(token + "-outer");
-                steps.requiresNew(token + "-inner");
-                throw new DemoRollback();
-            });
-        } catch (DemoRollback expected) { }
+            flows.independentAuditAndFail(token);
+        } catch (TransactionFlowService.OrderProcessingException expected) { }
         var result = Map.of("outerCommittedRows", count(token + "-outer"), "innerCommittedRows", count(token + "-inner"));
         cleanup(token);
         return result;
     }
     public Object supports() {
-        return Map.of("outsideTransaction", steps.supports(), "insideTransaction", new TransactionTemplate(manager).execute(tx -> steps.supports()));
+        return Map.of("outsideTransaction", steps.supports(), "insideTransaction", flows.supportsWithinTransaction());
     }
     public Object notSupported() {
-        return new TransactionTemplate(manager).execute(tx -> Map.of("before", TransactionSynchronizationManager.isActualTransactionActive(),
-                "insideNotSupported", steps.notSupported(), "after", TransactionSynchronizationManager.isActualTransactionActive()));
+        return flows.notSupportedWithinTransaction();
     }
     public Object mandatory() {
         String rejected;
         try { steps.mandatory(); throw new IllegalStateException("MANDATORY should reject missing transaction"); }
         catch (IllegalTransactionStateException expected) { rejected = expected.getClass().getSimpleName(); }
-        return Map.of("outsideException", rejected, "insideTransaction", new TransactionTemplate(manager).execute(tx -> steps.mandatory()));
+        return Map.of("outsideException", rejected, "insideTransaction", flows.mandatoryWithinTransaction());
     }
     public Object never() {
         boolean outside = steps.never();
-        try { new TransactionTemplate(manager).execute(tx -> steps.never()); throw new IllegalStateException("NEVER should reject transaction"); }
+        try { flows.neverWithinTransaction(); throw new IllegalStateException("NEVER should reject transaction"); }
         catch (IllegalTransactionStateException expected) { return Map.of("outsideTransaction", outside, "insideException", expected.getClass().getSimpleName()); }
     }
     public Object nestedJpa() {
         try {
-            new TransactionTemplate(manager).executeWithoutResult(tx -> steps.nestedJpa());
+            flows.nestedJpaWithinTransaction();
             throw new IllegalStateException("Default JpaTransactionManager should reject savepoints");
         } catch (NestedTransactionNotSupportedException expected) {
             return Map.of("exception", expected.getClass().getSimpleName(), "note", "JPA persistence context savepoint rollback ile geri alınmaz; JDBC NESTED örneğine geç.");
@@ -84,10 +75,6 @@ public class TransactionExamples {
         SqlTrace.recordJdbc(delete); jdbc.update(delete, token + "%");
         return Map.of("outerCommittedRows", outerRows, "innerCommittedRows", innerRows, "manager", "DataSourceTransactionManager", "savepoint", true);
     }
-    private void insertJdbc(JdbcTemplate jdbc, String name) {
-        String sql = "insert into demo_identity_row(name) values (?)";
-        SqlTrace.recordJdbc(sql); jdbc.update(sql, name);
-    }
     public Object checkedDefault() { return checked(false); }
     public Object rollbackFor() { return checked(true); }
     private Object checked(boolean rollback) {
@@ -105,18 +92,15 @@ public class TransactionExamples {
         return Map.of("transactionActive", active);
     }
     public Object mandatoryWithoutTransaction() { return steps.mandatory(); }
-    public Object mandatoryWithTransaction() { return new TransactionTemplate(manager).execute(tx -> Map.of("transactionActive", steps.mandatory())); }
-    public Object neverInsideTransaction() { return new TransactionTemplate(manager).execute(tx -> steps.never()); }
+    public Object mandatoryWithTransaction() { return Map.of("transactionActive", flows.mandatoryWithinTransaction()); }
+    public Object neverInsideTransaction() { return flows.neverWithinTransaction(); }
     public Object neverOutsideTransaction() { return Map.of("transactionActive", steps.never()); }
     public Object writeWhileTransactionSuspended() {
         var token = UUID.randomUUID().toString();
         var jdbc = new JdbcTemplate(dataSource);
         try {
-            new TransactionTemplate(manager).executeWithoutResult(outer -> {
-                steps.writeWithoutTransaction(token);
-                throw new DemoRollback();
-            });
-        } catch (DemoRollback expected) { }
+            flows.nonTransactionalWriteAndFail(token);
+        } catch (TransactionFlowService.OrderProcessingException expected) { }
         String countSql = "select count(*) from demo_identity_row where name = ?";
         SqlTrace.recordJdbc(countSql);
         int rows = jdbc.queryForObject(countSql, Integer.class, token);
@@ -143,5 +127,4 @@ public class TransactionExamples {
     private void cleanup(String token) {
         audits.deleteRunAudit(token);
     }
-    private static class DemoRollback extends RuntimeException {}
 }

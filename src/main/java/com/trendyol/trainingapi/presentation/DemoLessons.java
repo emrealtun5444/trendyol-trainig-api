@@ -61,8 +61,8 @@ public class DemoLessons {
             case SELECT, JOIN_FETCH, GRAPH -> java.util.List.of("DemoOrderRepository.java", "OrderCard.java", "OrderListResult.java");
             case INTERFACE, NATIVE -> java.util.List.of("DemoOrderRepository.java", "OrderView.java", "OrderSummary.java");
             case RECORD, PAGE, SLICE, COLLECTION_PAGE, SPEC -> java.util.List.of("DemoOrderRepository.java", "OrderSummary.java");
-            case REQUIRED, REQUIRES_NEW, SUPPORTS, NOT_SUPPORTED, MANDATORY, NEVER, READONLY, TIMEOUT, CHECKED, ROLLBACK_FOR -> java.util.List.of("TransactionSteps.java", "TransactionExamples.java");
-            case NESTED_JPA, NESTED_JDBC -> java.util.List.of("TransactionSteps.java", "JdbcNestedService.java", "JdbcTransactionSteps.java", "DemoConfiguration.java");
+            case REQUIRED, REQUIRES_NEW, SUPPORTS, NOT_SUPPORTED, MANDATORY, NEVER, READONLY, TIMEOUT, CHECKED, ROLLBACK_FOR -> java.util.List.of("TransactionFlowService.java", "TransactionSteps.java", "TransactionExamples.java");
+            case NESTED_JPA, NESTED_JDBC -> java.util.List.of("TransactionFlowService.java", "TransactionSteps.java", "JdbcNestedService.java", "JdbcTransactionSteps.java", "DemoConfiguration.java");
             case L1 -> java.util.List.of("DemoCustomerRepository.java");
             case L2 -> java.util.List.of("ProductReadService.java", "DemoProductRepository.java");
             default -> java.util.List.of();

@@ -16,6 +16,8 @@ Kaynak PDF: `spring-data-jpa-v2.pdf`, 36 sayfa. Bu rehber PDF'yi değiştirmez; 
 
 ## Slaytlar için düzeltme ve anlatıcı notları
 
+Transaction senaryolarında outer sınırı da annotation'dır: `TransactionFlowService` REQUIRED transaction açar ve ayrı `TransactionSteps` bean'ini çağırır. Ekranda parent/child metotları ve annotation'ları birlikte gösterilir. RuntimeException parent servisten çıktıktan sonra rollback tamamlanır; transaction'sız ölçüm çağrısı kalan satırları okur. L2 örneğinde `ProductReadService` üzerindeki ayrı `@Transactional(readOnly = true)` çağrıları da doğrudan görünür.
+
 - **3, LAZY/EAGER:** Bunlar yükleme zamanını tanımlar. EAGER tek JOIN veya tek SQL garantisi değildir. ManyToOne/OneToOne varsayılan EAGER, koleksiyonlar varsayılan LAZY'dir. LAZY çoğu to-one ilişkide bir hint'tir; inverse OneToOne için bytecode enhancement veya provider'a bağlı ek SELECT gerekebilir. “Yalnızca owner lazy olabilir” genel bir JPA kuralı değildir.
 - **4–8, FetchMode:** `BATCH` bir `FetchMode` enum değeri değildir. `@BatchSize` veya `hibernate.default_batch_fetch_size` ile SELECT yüklemesini gruplar. SUBSELECT, bir ana sonuç kümesine ait koleksiyonları ikinci sorguda yükler; genellikle parent başına sorgu çıkarmaz. `@Fetch(JOIN)` mapping'i entity lookup'ta görülür; JPQL için açık `JOIN FETCH` veya EntityGraph tercih et. JOIN tipi ilişki ve query'ye göre INNER/LEFT olabilir.
 - **11, Projection:** DTO projection da yalnızca ihtiyaç duyulan kolonları seçebilir; “class projection daha yavaştır” genel bir sonuç değildir. Native scalar/projection sorgusu ile entity hydration maliyetini ayır.

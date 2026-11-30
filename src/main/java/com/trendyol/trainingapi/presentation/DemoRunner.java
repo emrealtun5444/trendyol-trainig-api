@@ -3,8 +3,6 @@ package com.trendyol.trainingapi.presentation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.PlatformTransactionManager;
-import org.springframework.transaction.support.TransactionTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -16,7 +14,7 @@ public class DemoRunner {
     private final EntityExamples entities;
     private final CacheExamples cache;
     private final TransactionExamples transactions;
-    private final PlatformTransactionManager manager;
+    private final DemoRollbackSandbox sandbox;
     private final DemoLessons lessons;
     private final DemoFixtureIds fixtureIds;
     private final CustomerReadService customerReads;
@@ -48,12 +46,12 @@ public class DemoRunner {
         String outcome = "completed";
         try {
             if (!outerTransaction) data = action.get();
-            else data = new TransactionTemplate(manager).execute(tx -> {
-                var result = action.get();
-                // All entity mutations are visible within the case, then rolled back for repeatability.
-                tx.setRollbackOnly();
-                return result;
-            });
+            else {
+                try {
+                    sandbox.execute(action);
+                    throw new IllegalStateException("Demo sandbox must restore the fixture");
+                } catch (DemoRollbackSandbox.CompletedDemo completed) { data = completed.result(); }
+            }
             if (expectedException != null) throw new IllegalStateException("Expected " + expectedException.getSimpleName() + " was not thrown");
         } catch (RuntimeException failure) {
             Throwable matching = null;

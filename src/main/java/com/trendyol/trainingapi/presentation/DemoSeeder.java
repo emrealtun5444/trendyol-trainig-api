@@ -1,0 +1,47 @@
+package com.trendyol.trainingapi.presentation;
+
+import com.trendyol.trainingapi.presentation.model.*;
+import com.trendyol.trainingapi.presentation.model.InheritanceModels.*;
+import jakarta.persistence.EntityManager;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service @Profile("demo") @RequiredArgsConstructor
+public class DemoSeeder {
+    private final EntityManager em;
+    private final DemoFixtureIds ids;
+
+    @Transactional
+    public void seed() {
+        var tag = new DemoTag("Sunum");
+        em.persist(tag);
+        for (int i = 1; i <= 6; i++) {
+            var customer = new DemoCustomer("Müşteri " + i, "customer" + i + "@example.com");
+            em.persist(customer);
+            var order = new DemoOrder(customer, i % 2 == 0 ? "SHIPPED" : "CREATED", "İstanbul");
+            for (int j = 1; j <= 3; j++) order.addItem("Ürün " + i + "." + j, j);
+            order.getTags().add(tag);
+            em.persist(order);
+            if (i == 1) { ids.setOrderId(order.getId()); ids.setCustomerId(customer.getId()); }
+        }
+        var product = new DemoProduct("Cache örneği"); em.persist(product); ids.setProductId(product.getId());
+        var single = new SingleCardPayment(); single.amount = 100; single.cardLastFour = "1234"; em.persist(single);
+        var joined = new JoinedCardPayment(); joined.amount = 200; joined.cardLastFour = "5678"; em.persist(joined);
+        var table = new TableCardPayment(); table.amount = 300; table.cardLastFour = "9012"; em.persist(table);
+        seedOriginalApi();
+    }
+    private void seedOriginalApi() {
+        var user = com.trendyol.trainingapi.infrastracture.persistence.entity.UserEntity.builder()
+                .userName("ealtun").nameSurname("Emre Altun").email("emre@example.com").build();
+        em.persist(user);
+        var order = com.trendyol.trainingapi.infrastracture.persistence.entity.OrderEntity.builder()
+                .user(user).status(com.trendyol.trainingapi.infrastracture.persistence.entity.enm.Status.CREATED)
+                .fulfilmentAddress(com.trendyol.trainingapi.infrastracture.persistence.entity.FulfilmentAddressEntity.builder().address("İstanbul").build()).build();
+        order.getOrderItems().add(com.trendyol.trainingapi.infrastracture.persistence.entity.OrderItemEntity.builder()
+                .order(order).category(com.trendyol.trainingapi.infrastracture.persistence.entity.enm.Category.ELECTRONIC)
+                .productCode("DEMO-1").productName("Sunum ürünü").quantity(1).price(new java.math.BigDecimal("100.00")).build());
+        em.persist(order);
+    }
+}
