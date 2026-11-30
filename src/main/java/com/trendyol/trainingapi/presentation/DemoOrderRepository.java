@@ -18,11 +18,26 @@ public interface DemoOrderRepository extends JpaRepository<DemoOrder, Long>, Jpa
             order by o.id
             """)
     List<DemoOrder> findAllWithItems();
-    @Query("select o from DemoOrder o left join fetch o.items where o.id = :orderId")
+    @Query("""
+            select o
+            from DemoOrder o
+            left join fetch o.items
+            where o.id = :orderId
+            """)
     Optional<DemoOrder> findDetailWithItems(Long orderId);
-    @Query(value = "select status, count(*) as total from demo_order group by status order by status", nativeQuery = true)
+    @Query(value = """
+            select status, count(*) as total
+            from demo_order
+            group by status
+            order by status
+            """, nativeQuery = true)
     List<StatusTotal> statusTotals();
-    @Query(value = "select id, status from demo_order where status = :status order by id", nativeQuery = true)
+    @Query(value = """
+            select id, status
+            from demo_order
+            where status = :status
+            order by id
+            """, nativeQuery = true)
     List<OrderView> findNativeHeadersByStatus(String status);
     interface StatusTotal { String getStatus(); Long getTotal(); }
     @EntityGraph(attributePaths = "items")
@@ -30,15 +45,32 @@ public interface DemoOrderRepository extends JpaRepository<DemoOrder, Long>, Jpa
 
     List<OrderView> findProjectedByStatusOrderById(String status);
 
-    @Query("select new com.trendyol.trainingapi.presentation.OrderSummary(o.id, o.status) from DemoOrder o order by o.id")
+    @Query("""
+            select new com.trendyol.trainingapi.presentation.OrderSummary(
+                o.id,
+                o.status
+            )
+            from DemoOrder o
+            order by o.id
+            """)
     List<OrderSummary> summaries();
 
     Page<OrderSummary> findSummaryByStatus(String status, Pageable pageable);
     Slice<OrderSummary> findSliceByStatus(String status, Pageable pageable);
 
-    @Query("select o.id from DemoOrder o order by o.id")
+    @Query("""
+            select o.id
+            from DemoOrder o
+            order by o.id
+            """)
     Page<Long> pageIds(Pageable pageable);
 
-    @Query("select distinct o from DemoOrder o left join fetch o.items where o.id in :ids order by o.id")
+    @Query("""
+            select distinct o
+            from DemoOrder o
+            left join fetch o.items
+            where o.id in :ids
+            order by o.id
+            """)
     List<DemoOrder> fetchItemsByIds(List<Long> ids);
 }

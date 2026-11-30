@@ -99,6 +99,19 @@ class DemoIntegrationTest {
         assertThat(description.recommendation()).isNotBlank();
         assertThat(description.entities().explanation()).isNotBlank();
         assertThat(description.repositories().explanation()).isNotBlank();
+        var supportingCode = new java.util.ArrayList<DemoCodeDetails.Code>(description.details().definitions());
+        supportingCode.addAll(description.details().transactions().bad());
+        supportingCode.addAll(description.details().transactions().good());
+        for (var code : supportingCode) {
+            assertThat(code.explanation()).isNotBlank();
+            assertThat(code.kind()).isIn("bad", "good", "shared");
+            var snippet = code.source();
+            var actual = sources.read(snippet.file()).split("\n", -1);
+            var lines = snippet.code().split("\n", -1);
+            for (int i = 0; i < lines.length; i++) assertThat(lines[i].strip()).isEqualTo(actual[snippet.line() + i - 1].strip());
+            assertThat(snippet.highlights()).isNotEmpty();
+            for (var mark : snippet.highlights()) assertThat(mark.line()).isBetween(snippet.line(), snippet.line() + lines.length - 1);
+        }
         for (var repository : java.util.stream.Stream.concat(description.repositories().bad().stream(), description.repositories().good().stream()).toList()) {
             var snippet = repository.source();
             assertThat(repository.kind()).isIn("bad", "good", "shared");
@@ -174,6 +187,69 @@ class DemoIntegrationTest {
         assertThat(cascade.bad()).isEmpty();
         assertThat(cascade.good()).isEmpty();
         assertThat(cascade.explanation()).contains("EntityManager/JPA");
+    }
+    @Test void projectionDefinitionsMatchTheRepositoryReturnTypes() {
+        var interfaceTypes = lessons.describe(DemoCase.INTERFACE).details().definitions();
+        assertThat(interfaceTypes).extracting(DemoCodeDetails.Code::title).containsExactly("OrderView", "OrderSummary");
+        assertThat(interfaceTypes.getFirst().source().code()).contains("Long getId()", "String getStatus()");
+        assertThat(interfaceTypes.getLast().source().code()).contains("record OrderSummary", "Long id", "String status");
+        assertThat(lessons.describe(DemoCase.RECORD).repositories().good().getFirst().source().code())
+                .contains("select new com.trendyol.trainingapi.presentation.OrderSummary(", "o.id,", "o.status", "\n");
+        for (var demo : java.util.List.of(DemoCase.PAGE, DemoCase.SLICE, DemoCase.EAGER)) {
+            assertThat(lessons.describe(demo).details().definitions()).extracting(DemoCodeDetails.Code::title).contains("OrderSummary");
+        }
+    }
+    @Test void tableDesignsShowTheLiveColumnsKeysAndRowsForEachInheritanceStrategy() {
+        var single = lessons.describe(DemoCase.SINGLE).tables();
+        assertThat(single.tables()).hasSize(1);
+        var table = single.tables().getFirst();
+        assertThat(table.columns()).extracting(DemoTableDesigns.Column::name).contains("payment_type", "card_last_four", "created_at", "amount");
+        assertThat(table.rows()).hasSize(1);
+        assertThat(table.rows().getFirst()).contains("CARD", "1234", "100");
+        var mapped = lessons.describe(DemoCase.MAPPED).tables();
+        assertThat(mapped.tables()).extracting(DemoTableDesigns.Table::name).containsExactly("demo_single_payment");
+        assertThat(mapped.tables().getFirst().columns()).anyMatch(c -> c.name().equals("created_at") && c.focus());
+        var joined = lessons.describe(DemoCase.JOINED).tables();
+        assertThat(joined.relations()).contains(new DemoTableDesigns.Relation("demo_joined_card", "id", "demo_joined_payment", "id"));
+        assertThat(joined.tables().getLast().columns()).anyMatch(c -> c.name().equals("id") && c.primaryKey() && c.foreignKey());
+        assertThat(joined.tables().getLast().columns()).extracting(DemoTableDesigns.Column::name).doesNotContain("amount", "created_at");
+        var perClass = lessons.describe(DemoCase.TABLE).tables();
+        assertThat(perClass.relations()).isEmpty();
+        assertThat(perClass.tables().getFirst().rows()).isEmpty();
+        assertThat(perClass.tables().getLast().rows().getFirst()).contains("300", "9012");
+        for (var concrete : perClass.tables()) assertThat(concrete.columns()).extracting(DemoTableDesigns.Column::name).contains("id", "amount", "created_at");
+        assertThat(lessons.describe(DemoCase.SELECT).tables()).isNull();
+    }
+    @Test void rollbackAndPropagationDisplayTheAnnotationsThatActuallyRun() throws Exception {
+        var rollback = runner.compare(DemoCase.ROLLBACK_FOR);
+        var annotations = rollback.lesson().details().transactions();
+        assertThat(annotations.bad().getFirst().source().code()).contains("@Transactional", "audits.saveAndFlush", "throw new DemoCheckedException()").doesNotContain("rollbackFor");
+        assertThat(markedCode(annotations.good().getFirst().source())).contains("@Transactional(rollbackFor = DemoCheckedException.class)");
+        assertThat(data(rollback.bad().result())).containsEntry("committedRows", 1L);
+        assertThat(data(rollback.good().result())).containsEntry("committedRows", 0L);
+        assertThat(rollback.lesson().details().definitions().getFirst().source().code()).contains("extends Exception");
+        for (var demo : java.util.List.of(DemoCase.REQUIRED, DemoCase.REQUIRES_NEW, DemoCase.SUPPORTS, DemoCase.NOT_SUPPORTED, DemoCase.MANDATORY, DemoCase.NEVER, DemoCase.NESTED_JPA, DemoCase.NESTED_JDBC)) {
+            var layer = lessons.describe(demo).details().transactions();
+            assertThat(layer.bad()).isNotEmpty(); assertThat(layer.good()).isNotEmpty();
+            for (var code : layer.good()) assertThat(markedCode(code.source())).contains("@Transactional", "propagation = Propagation.");
+        }
+        var nested = runner.compare(DemoCase.NESTED_JDBC);
+        assertThat(data(nested.good().result())).containsEntry("outerCommittedRows", 1).containsEntry("innerCommittedRows", 0);
+        assertThat(nested.lesson().details().transactions().good().getLast().source().code())
+                .contains("transactionManager = \"demoJdbcTransactionManager\"", "propagation = Propagation.NESTED");
+        assertFixture();
+    }
+    @Test void formattedSqlRetainsMeasuredStatementsAndParameters() {
+        var result = runner.run(DemoCase.JOIN_FETCH);
+        assertThat(result.selectCount()).isEqualTo(1);
+        assertThat(result.formattedSql()).hasSameSizeAs(result.sql());
+        assertThat(result.formattedSql().getFirst()).contains("\n", "demo_order", "demo_item");
+        var nativeQuery = runner.compare(DemoCase.NATIVE).good().result();
+        assertThat(nativeQuery.formattedSql().getFirst()).contains("?");
+        assertThat(DemoSqlFormatting.format("select id from demo_order where status = '' OR 1=1 --'"))
+                .contains("\n", "OR 1=1", "--'");
+        assertThat(DemoSqlFormatting.format("select '--literal' from demo_order"))
+                .contains("'--literal'");
     }
     @Test void entityDesignsShowAnnotationsThatActuallyControlTheCases() {
         var batch = lessons.describe(DemoCase.BATCH).entities();

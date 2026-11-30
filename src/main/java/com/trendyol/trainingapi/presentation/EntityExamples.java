@@ -117,8 +117,19 @@ public class EntityExamples {
     }
     @Transactional(readOnly = true)
     public Object indexes() {
-        var prefix = em.createNativeQuery("EXPLAIN SELECT * FROM demo_order WHERE customer_id = 1 AND status = 'CREATED'").getResultList();
-        var statusOnly = em.createNativeQuery("EXPLAIN SELECT * FROM demo_order WHERE status = 'CREATED'").getResultList();
+        var prefix = em.createNativeQuery("""
+                EXPLAIN
+                SELECT *
+                FROM demo_order
+                WHERE customer_id = 1
+                  AND status = 'CREATED'
+                """).getResultList();
+        var statusOnly = em.createNativeQuery("""
+                EXPLAIN
+                SELECT *
+                FROM demo_order
+                WHERE status = 'CREATED'
+                """).getResultList();
         return Map.of("compositeIndex", "(customer_id, status)", "prefixPlan", prefix, "statusOnlyPlan", statusOnly,
                 "note", "Plan seçimi veri miktarına ve seçiciliğe bağlıdır. H2 planı PostgreSQL performans ölçümü değildir.");
     }

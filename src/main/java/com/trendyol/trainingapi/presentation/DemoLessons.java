@@ -22,6 +22,8 @@ public class DemoLessons {
     private final DemoFixtureIds fixtureIds;
     private final CustomerReadService customerReads;
     private final DemoRepositoryCodes repositoryCodes;
+    private final DemoCodeDetails codeDetails;
+    private final DemoTableDesigns tableDesigns;
 
     public record Action(Object bean, String method, boolean outerTransaction, Class<? extends RuntimeException> expectedException, Object[] arguments) {
         public Action(Object bean, String method, boolean outerTransaction, Class<? extends RuntimeException> expectedException) { this(bean, method, outerTransaction, expectedException, new Object[0]); }
@@ -41,13 +43,13 @@ public class DemoLessons {
     public record Lesson(String context, String pitfall, String recommendation, Action bad, Action good) {}
     public record Description(DemoCase.Description demo, String context, String pitfall, String recommendation,
                               DemoSources.Snippet bad, DemoSources.Snippet good, DemoEntityDesigns.Description entities, java.util.List<String> relatedFiles,
-                              DemoRepositoryCodes.Layer repositories) {}
+                              DemoRepositoryCodes.Layer repositories, DemoCodeDetails.Details details, DemoTableDesigns.Design tables) {}
     public Description describe(DemoCase demo) {
         var lesson = lesson(demo);
         return new Description(demo.description(), lesson.context(), lesson.pitfall(), lesson.recommendation(),
                 highlights.method(sources.method(lesson.bad().file(), lesson.bad().method()), lesson.pitfall()),
                 highlights.method(sources.method(lesson.good().file(), lesson.good().method()), lesson.recommendation()),
-                highlights.entities(demo, entityDesigns.describe(demo)), relatedFiles(demo), repositoryCodes.describe(demo));
+                highlights.entities(demo, entityDesigns.describe(demo)), relatedFiles(demo), repositoryCodes.describe(demo), codeDetails.describe(demo), tableDesigns.describe(demo));
     }
     private java.util.List<String> relatedFiles(DemoCase demo) {
         return switch (demo) {
@@ -57,7 +59,10 @@ public class DemoLessons {
             case SUBSELECT -> java.util.List.of("SubselectOrderRepository.java", "DemoOrderRepository.java", "OrderCard.java");
             case JOIN_MAPPING -> java.util.List.of("JoinOrderRepository.java", "DemoOrderRepository.java");
             case SELECT, JOIN_FETCH, GRAPH -> java.util.List.of("DemoOrderRepository.java", "OrderCard.java", "OrderListResult.java");
-            case INTERFACE, RECORD, PAGE, SLICE, COLLECTION_PAGE, SPEC, NATIVE -> java.util.List.of("DemoOrderRepository.java", "OrderSummary.java");
+            case INTERFACE, NATIVE -> java.util.List.of("DemoOrderRepository.java", "OrderView.java", "OrderSummary.java");
+            case RECORD, PAGE, SLICE, COLLECTION_PAGE, SPEC -> java.util.List.of("DemoOrderRepository.java", "OrderSummary.java");
+            case REQUIRED, REQUIRES_NEW, SUPPORTS, NOT_SUPPORTED, MANDATORY, NEVER, READONLY, TIMEOUT, CHECKED, ROLLBACK_FOR -> java.util.List.of("TransactionSteps.java", "TransactionExamples.java");
+            case NESTED_JPA, NESTED_JDBC -> java.util.List.of("TransactionSteps.java", "JdbcNestedService.java", "JdbcTransactionSteps.java", "DemoConfiguration.java");
             case L1 -> java.util.List.of("DemoCustomerRepository.java");
             case L2 -> java.util.List.of("ProductReadService.java", "DemoProductRepository.java");
             default -> java.util.List.of();

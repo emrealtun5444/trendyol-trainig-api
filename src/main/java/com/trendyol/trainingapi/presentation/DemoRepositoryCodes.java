@@ -88,7 +88,7 @@ public class DemoRepositoryCodes {
             case REQUIRED, REQUIRES_NEW -> layer("Audit servisleri aynı saveAndFlush metodunu kullanır. Atomiklik veya bağımsız commit, @Transactional propagation seçimine bağlıdır.",
                     List.of(ref("DemoAuditRepository", "saveAndFlush")), List.of(ref("DemoAuditRepository", "saveAndFlush")), true);
             case CHECKED, ROLLBACK_FOR -> layer("Her iki repository yazımı geçerlidir. Checked exception'da commit/rollback farkını servis rollbackFor kuralı oluşturur.",
-                    List.of(ref("DemoAuditRepository", "save")), List.of(ref("DemoAuditRepository", "saveAndFlush")), true);
+                    List.of(ref("DemoAuditRepository", "saveAndFlush")), List.of(ref("DemoAuditRepository", "saveAndFlush")), true);
             case NESTED_JPA -> layer("JPA tarafı audit repository'sini kullanmayı amaçlar; varsayılan manager NESTED'i reddeder. Doğru JDBC savepoint örneğinde Spring Data repository kullanılmaz.",
                     List.of(ref("DemoAuditRepository", "save")), List.of(), true);
             case NESTED_JDBC -> layer("Hatalı taraf bağımsız audit repository transaction'ı kullanır. Doğru taraf JDBC savepoint üzerinden SQL çalıştırır.",

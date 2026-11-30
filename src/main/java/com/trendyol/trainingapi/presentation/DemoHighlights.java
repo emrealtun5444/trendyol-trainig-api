@@ -33,7 +33,7 @@ public class DemoHighlights {
             case "collectionPage" -> new String[]{"repository.pageIds", "repository.fetchItemsByIds"};
             case "overwriteSpecification" -> new String[]{"^spec ="};
             case "composeSpecifications" -> new String[]{"created.and(email)"};
-            case "concatenateNativeInput" -> new String[]{"+ status +"};
+            case "concatenateNativeInput" -> new String[]{".formatted(status)"};
             case "bindNativeInput" -> new String[]{"repository.findNativeHeadersByStatus(status)"};
             case "persistWithoutCascade" -> new String[]{"em.persist(parent)"};
             case "cascadePersist" -> new String[]{"em.persist(order)"};
@@ -71,12 +71,12 @@ public class DemoHighlights {
             case "requiresNew" -> new String[]{"steps.requiresNew(token"};
             case "supportsCannotStartWriteTransaction" -> new String[]{"steps.supports()", "em.persist"};
             case "supports" -> new String[]{"new TransactionTemplate(manager)"};
-            case "writeWhileTransactionSuspended" -> new String[]{"PROPAGATION_NOT_SUPPORTED", "insertJdbc(jdbc, token)"};
+            case "writeWhileTransactionSuspended" -> new String[]{"steps.writeWithoutTransaction(token)"};
             case "notSupported" -> new String[]{"steps.notSupported()"};
             case "mandatoryWithoutTransaction", "mandatoryWithTransaction" -> new String[]{"steps.mandatory()"};
             case "neverInsideTransaction", "neverOutsideTransaction" -> new String[]{"steps.never()"};
             case "nestedJpa" -> new String[]{"steps.nestedJpa()"};
-            case "nestedJdbc" -> new String[]{"PROPAGATION_NESTED", "nested.executeWithoutResult"};
+            case "nestedJdbc" -> new String[]{"nestedService.completeOuterAfterInnerFailure(token)"};
             case "readOnly" -> new String[]{"@Transactional(readOnly = true)", "customer.rename"};
             case "readWrite" -> new String[]{"@Transactional", "customer.rename(newName)"};
             case "timeoutDoesNotInterruptJava" -> new String[]{"Thread.sleep(1200)"};

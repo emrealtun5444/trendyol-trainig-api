@@ -21,7 +21,7 @@ public class DemoRunner {
     private final DemoFixtureIds fixtureIds;
     private final CustomerReadService customerReads;
     public record Result(DemoCase.Description demo, Object data, int sqlStatementCount, int selectCount,
-                         int jdbcBatchExecutions, List<String> sql, long elapsedMs) {}
+                         int jdbcBatchExecutions, List<String> sql, long elapsedMs, List<String> formattedSql) {}
     public record Execution(String outcome, Result result) {}
     public record Comparison(DemoLessons.Description lesson, Execution bad, Execution good) {}
 
@@ -67,7 +67,8 @@ public class DemoRunner {
         var sql = List.copyOf(measurement.sql);
         return new Execution(outcome, new Result(demo.description(), data, sql.size(),
                 (int) sql.stream().filter(s -> s.stripLeading().toLowerCase().startsWith("select")).count(),
-                measurement.batches, sql, (System.nanoTime() - start) / 1_000_000));
+                measurement.batches, sql, (System.nanoTime() - start) / 1_000_000,
+                sql.stream().map(DemoSqlFormatting::format).toList()));
     }
     private Object execute(DemoCase demo) {
         return switch (demo) {

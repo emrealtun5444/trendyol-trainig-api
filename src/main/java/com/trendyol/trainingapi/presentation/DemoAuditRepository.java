@@ -11,6 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 public interface DemoAuditRepository extends JpaRepository<DemoAudit, Long> {
     @Transactional(readOnly = true) long countByLabel(String label);
     @Modifying @Transactional
-    @Query("delete from DemoAudit a where a.label like concat(:prefix, '%')")
+    @Query("""
+            delete from DemoAudit a
+            where a.label like concat(:prefix, '%')
+            """)
     void deleteRunAudit(String prefix);
 }

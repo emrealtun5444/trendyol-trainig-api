@@ -51,7 +51,13 @@ public class PitfallExamples {
     @Transactional(readOnly = true)
     public Object paginateCollectionFetch() {
         // LIMIT is applied to joined rows, not parent orders. Two rows belong to ONE order.
-        java.util.List<Object[]> rows = em.createNativeQuery("select o.id, i.id from demo_order o left join demo_item i on i.order_id = o.id order by o.id, i.id limit 2", Object[].class)
+        java.util.List<Object[]> rows = em.createNativeQuery("""
+                select o.id, i.id
+                from demo_order o
+                left join demo_item i on i.order_id = o.id
+                order by o.id, i.id
+                limit 2
+                """, Object[].class)
                 .getResultList();
         return Map.of("joinedRows", rows.size(), "orders", rows.stream().map(row -> row[0]).distinct().count());
     }
@@ -72,7 +78,12 @@ public class PitfallExamples {
     @Transactional(readOnly = true)
     public Object concatenateNativeInput() {
         String status = "' OR 1=1 --"; // Fixed demonstration input; no external input is accepted here.
-        return em.createNativeQuery("select id, status from demo_order where status = '" + status + "'", Object[].class).getResultList();
+        String sql = """
+                select id, status
+                from demo_order
+                where status = '%s'
+                """.formatted(status); // String interpolation is not a bind parameter.
+        return em.createNativeQuery(sql, Object[].class).getResultList();
     }
     @Transactional(readOnly = true)
     public Object bindNativeInput() {
@@ -147,12 +158,18 @@ public class PitfallExamples {
     }
     @Transactional(readOnly = true)
     public Object assumeSingleTableHasSubclassTable() {
-        return em.createNativeQuery("select * from demo_single_card_payment", Object[].class).getResultList();
+        return em.createNativeQuery("""
+                select *
+                from demo_single_card_payment
+                """, Object[].class).getResultList();
     }
     @Transactional(readOnly = true)
     public Object readOnlyJoinedSubclassTable() {
         // The base amount column is absent from the subclass table.
-        return em.createNativeQuery("select id, card_last_four from demo_joined_card", Object[].class).getResultList();
+        return em.createNativeQuery("""
+                select id, card_last_four
+                from demo_joined_card
+                """, Object[].class).getResultList();
     }
     @Transactional(readOnly = true)
     public Object readJoinedHierarchy() {
@@ -162,7 +179,10 @@ public class PitfallExamples {
     @Transactional(readOnly = true)
     public Object readOnlyTablePerClassBase() {
         // Concrete subclass rows live in their own table and are missed by this SQL.
-        return em.createNativeQuery("select id, amount from demo_table_payment", Object[].class).getResultList();
+        return em.createNativeQuery("""
+                select id, amount
+                from demo_table_payment
+                """, Object[].class).getResultList();
     }
     @Transactional
     public Object mutateDetachedEntity() {
@@ -187,10 +207,22 @@ public class PitfallExamples {
     }
     @Transactional(readOnly = true)
     public Object functionOnIndexedColumn() {
-        return em.createNativeQuery("EXPLAIN SELECT * FROM demo_order WHERE CAST(customer_id AS VARCHAR) = '1' AND status = 'CREATED'").getResultList();
+        return em.createNativeQuery("""
+                EXPLAIN
+                SELECT *
+                FROM demo_order
+                WHERE CAST(customer_id AS VARCHAR) = '1'
+                  AND status = 'CREATED'
+                """).getResultList();
     }
     @Transactional(readOnly = true)
     public Object indexPrefixPredicate() {
-        return em.createNativeQuery("EXPLAIN SELECT * FROM demo_order WHERE customer_id = 1 AND status = 'CREATED'").getResultList();
+        return em.createNativeQuery("""
+                EXPLAIN
+                SELECT *
+                FROM demo_order
+                WHERE customer_id = 1
+                  AND status = 'CREATED'
+                """).getResultList();
     }
 }

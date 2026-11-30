@@ -61,7 +61,7 @@ public class DemoEntityDesigns {
                     model("DemoAudit", "SEQUENCE id ve label; işlem tamamlandıktan sonra audit satırları sayılır ve temizlenir."));
             case NESTED_JPA, NESTED_JDBC -> pair("Hatalı tarafta JPA audit yazımı / bağımsız transaction; doğru tarafta JDBC ve DataSourceTransactionManager savepoint kullanılır.",
                     List.of(model("DemoAudit", "JPA transaction / REQUIRES_NEW örneğinin audit tablosu.")),
-                    List.of(model("DemoIdentityRow", "JDBC NESTED örneği bu tabloya SQL ile yazar; annotation üzerinden JPA savepoint rollback yapılmaz.")));
+                    List.of(model("DemoIdentityRow", "JDBC servisleri bu tabloya yazar; @Transactional(transactionManager = demoJdbcTransactionManager, propagation = NESTED) JDBC savepoint'i yönetir.")));
             case SUPPORTS -> pair("Hatalı kullanım transaction olmadan audit persist etmeyi dener. Doğru örnek transaction varlığını denetler; entity yazmaz.",
                     List.of(model("DemoAudit", "Bu entity'yi persist etmek aktif JPA transaction gerektirir.")), List.of());
             case NOT_SUPPORTED -> pair("Hatalı kullanım transaction askıdayken JDBC ile autocommit yazar. Doğru örnek yalnızca askıya alma/geri dönme durumunu gösterir.",

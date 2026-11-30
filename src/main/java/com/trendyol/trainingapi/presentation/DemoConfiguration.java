@@ -12,6 +12,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Configuration @Profile("demo")
 public class DemoConfiguration {
+    @Bean @Primary PlatformTransactionManager transactionManager(jakarta.persistence.EntityManagerFactory factory) {
+        return new org.springframework.orm.jpa.JpaTransactionManager(factory);
+    }
+    @Bean PlatformTransactionManager demoJdbcTransactionManager(javax.sql.DataSource dataSource) {
+        return new org.springframework.jdbc.datasource.DataSourceTransactionManager(dataSource);
+    }
     @Bean CacheManager demoCacheManager() { return new ConcurrentMapCacheManager(); }
     @Bean CommandLineRunner seedPresentation(EntityManager em, PlatformTransactionManager manager, DemoFixtureIds ids) {
         return args -> new TransactionTemplate(manager).executeWithoutResult(tx -> {

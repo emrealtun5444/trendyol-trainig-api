@@ -1,3 +1,6 @@
 package com.trendyol.trainingapi.presentation;
 
-public record OrderSummary(Long id, String status) {}
+public record OrderSummary(
+        Long id,
+        String status
+) {}

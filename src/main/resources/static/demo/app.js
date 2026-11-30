@@ -67,7 +67,9 @@ function sourceMarks(file) {
     add(currentLesson[side], side);
     for (const design of currentLesson.entities[side]) add(design.source, entityKind(side, design));
     for (const repository of currentLesson.repositories?.[side] || []) add(repository.source, repository.kind);
+    for (const code of currentLesson.details?.transactions?.[side] || []) add(code.source, code.kind);
   }
+  for (const code of currentLesson?.details?.definitions || []) add(code.source, code.kind);
   return [...marks.values()];
 }
 function entityKind(side, design) {
@@ -130,7 +132,7 @@ function renderResult(result) {
     const strong = document.createElement('strong'); strong.textContent = value;
     const span = document.createElement('span'); span.textContent = label; card.append(strong, span); $('metrics').append(card);
   }
-  highlight($('sql'), result.sql.map((sql, i) => `-- ${i + 1}\n${sql}`).join('\n\n') || '-- Bu örnek SQL çalıştırmadı.', 'sql');
+  highlight($('sql'), (result.formattedSql || result.sql).map((sql, i) => `-- ${i + 1}\n${sql}`).join('\n\n') || '-- Bu örnek SQL çalıştırmadı.', 'sql');
   highlight($('data'), JSON.stringify(result.data, null, 2), 'json');
 }
 function renderExecution(element, execution) {
@@ -142,7 +144,7 @@ function renderExecution(element, execution) {
   const details = document.createElement('details');
   details.open = true;
   const summary = document.createElement('summary'); summary.textContent = `Üretilen SQL (${result.sqlStatementCount})`;
-  const sql = document.createElement('pre'); highlight(sql, result.sql.join('\n\n') || '-- SQL çalışmadı.', 'sql');
+  const sql = document.createElement('pre'); highlight(sql, (result.formattedSql || result.sql).join('\n\n') || '-- SQL çalışmadı.', 'sql');
   details.append(summary, sql); element.append(metrics, data, details);
 }
 function renderEntity(side) {
@@ -169,6 +171,81 @@ function renderEntities() {
     select.hidden = entities[side].length === 0;
     document.querySelector(`label[for="${side}-entity-select"]`).hidden = select.hidden;
     renderEntity(side);
+  }
+  renderTableDesign();
+}
+function codeDetailCard(detail) {
+  const card = document.createElement('article'); card.className = `lesson-card repository-card ${detail.kind}`;
+  card.dataset.method = detail.source.method;
+  const label = document.createElement('div'); label.className = 'lesson-label';
+  label.textContent = `${{ bad: '✕', good: '✓', shared: '•' }[detail.kind]} ${detail.title}`;
+  const note = document.createElement('p'); note.textContent = detail.explanation;
+  const link = document.createElement('button'); link.className = 'file-link';
+  link.textContent = `Dosyayı aç → ${detail.source.file}:${detail.source.line}`;
+  link.onclick = () => openSource(detail.source.file, detail.source.highlights?.[0]?.line || detail.source.line);
+  const wrapper = document.createElement('div'); wrapper.className = 'code-wrap';
+  const gutter = document.createElement('pre'); gutter.className = 'gutter'; gutter.setAttribute('aria-hidden', 'true');
+  const code = document.createElement('pre'); code.className = 'detail-code';
+  wrapper.append(gutter, code); card.append(label, note, link, wrapper);
+  paintCode(code, detail.source, gutter, detail.kind);
+  return card;
+}
+function renderCodeDetails() {
+  const details = currentLesson.details;
+  const transactions = details.transactions;
+  const hasTransactions = transactions.bad.length + transactions.good.length > 0;
+  $('transaction-layer').hidden = !hasTransactions;
+  $('transaction-note').textContent = transactions.explanation;
+  for (const side of ['bad', 'good']) $(`${side}-transactions`).replaceChildren(...transactions[side].map(codeDetailCard));
+  $('service-layer-title').textContent = hasTransactions ? 'Çağrı senaryosu' : 'Servis katmanı';
+  $('service-layer-subtitle').textContent = hasTransactions ? 'Annotation’lı bean’i çağır ve sonucu ölç' : 'Transaction sınırı ve iş akışı';
+  $('definition-layer').hidden = !details.definitions.length;
+  $('definition-heading').textContent = details.definitionTitle;
+  $('definition-cards').replaceChildren(...details.definitions.map(codeDetailCard));
+}
+function renderTableDesign() {
+  const design = currentLesson.tables;
+  $('table-design-layer').hidden = !design;
+  $('table-design-cards').replaceChildren(); $('table-relations').replaceChildren();
+  if (!design) return;
+  $('table-design-heading').textContent = `Tablo tasarımı · ${design.strategy}`;
+  $('table-design-note').textContent = design.explanation;
+  $('table-design-consequence').textContent = design.consequence;
+  for (const relation of design.relations) {
+    const link = document.createElement('p'); link.className = 'schema-relation';
+    link.textContent = `FK bağlantısı: ${relation.table}.${relation.column} → ${relation.targetTable}.${relation.targetColumn}`;
+    $('table-relations').append(link);
+  }
+  for (const table of design.tables) {
+    const card = document.createElement('article'); card.className = 'schema-card'; card.dataset.table = table.name;
+    const title = document.createElement('h4'); title.textContent = table.name;
+    const entity = document.createElement('p'); entity.className = 'hint'; entity.textContent = table.entity;
+    const columns = document.createElement('table'); columns.className = 'schema-table';
+    const head = document.createElement('thead'); const header = document.createElement('tr');
+    for (const label of ['Kolon', 'Tip', 'Anahtar', 'NULL']) { const th = document.createElement('th'); th.textContent = label; header.append(th); }
+    head.append(header); columns.append(head);
+    const body = document.createElement('tbody');
+    for (const column of table.columns) {
+      const row = document.createElement('tr'); row.dataset.column = column.name;
+      if (column.focus) row.className = 'schema-focus';
+      for (const value of [column.name, column.type, [column.primaryKey ? 'PK' : '', column.foreignKey ? 'FK' : ''].filter(Boolean).join(' + ') || '—', column.nullable ? 'Olabilir' : 'Olamaz']) {
+        const cell = document.createElement('td'); cell.textContent = value; row.append(cell);
+      }
+      body.append(row);
+    }
+    columns.append(body); const scroll = document.createElement('div'); scroll.className = 'table-scroll'; scroll.append(columns);
+    const samples = document.createElement('details'); samples.className = 'schema-samples'; samples.open = true;
+    const summary = document.createElement('summary'); summary.textContent = `Örnek kayıtlar (${table.rows.length})`; samples.append(summary);
+    if (table.rows.length) {
+      const data = document.createElement('table'); data.className = 'schema-table sample-table';
+      const row = document.createElement('tr');
+      for (const column of table.columns) { const cell = document.createElement('th'); cell.textContent = column.name; row.append(cell); }
+      const heading = document.createElement('thead'); heading.append(row); data.append(heading);
+      const rows = document.createElement('tbody');
+      for (const values of table.rows) { const row = document.createElement('tr'); for (const value of values) { const cell = document.createElement('td'); cell.textContent = value; row.append(cell); } rows.append(row); }
+      data.append(rows); const scroll = document.createElement('div'); scroll.className = 'table-scroll'; scroll.append(data); samples.append(scroll);
+    } else { const note = document.createElement('p'); note.className = 'hint'; note.textContent = 'Bu tabloda örnek kayıt yok.'; samples.append(note); }
+    card.append(title, entity, scroll, samples); $('table-design-cards').append(card);
   }
 }
 function renderRunSummary(comparison) {
@@ -218,7 +295,7 @@ function renderLesson(lesson, comparison) {
   currentLesson = lesson; $('lesson-context').textContent = lesson.context;
   $('related-code-list').replaceChildren(...(lesson.relatedFiles || []).map(file => { const link = document.createElement('button'); link.className = 'link-button'; link.textContent = file; link.onclick = () => openSource(file); return link; }));
   $('related-code').hidden = panel !== 'lesson' || !lesson.relatedFiles?.length;
-  renderEntities(); renderRepositories(); renderRunSummary(comparison);
+  renderEntities(); renderCodeDetails(); renderRepositories(); renderRunSummary(comparison);
   $('bad-explanation').textContent = lesson.pitfall; $('good-explanation').textContent = lesson.recommendation;
   for (const side of ['bad', 'good']) {
     const snippet = lesson[side]; paintCode($(`${side}-code`), snippet, $(`${side}-lines`), side);
@@ -245,6 +322,7 @@ async function select(c) {
   $('lesson-context').textContent = 'Çalışan kaynak kodu yükleniyor…';
   $('repository-note').textContent = ''; $('repository-columns').hidden = true;
   $('bad-repositories').replaceChildren(); $('good-repositories').replaceChildren();
+  for (const id of ['transaction-layer', 'definition-layer', 'table-design-layer']) $(id).hidden = true;
   for (const side of ['bad', 'good']) { $(`${side}-code`).textContent = ''; $(`${side}-lines`).textContent = ''; $(`${side}-output`).hidden = true; $(`${side}-explanation`).textContent = ''; $(`${side}-file`).textContent = ''; $(`${side}-entity-select`).replaceChildren(); $(`${side}-entity-code`).textContent = ''; $(`${side}-entity-lines`).textContent = ''; $(`${side}-entity-effect`).textContent = ''; $(`${side}-entity-file`).textContent = ''; }
   try {
     const saved = comparisons.get(c.id);

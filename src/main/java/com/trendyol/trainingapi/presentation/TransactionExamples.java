@@ -4,7 +4,6 @@ import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.*;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -21,6 +20,7 @@ public class TransactionExamples {
     private final DataSource dataSource;
     private final DemoFixtureIds fixtureIds;
     private final DemoAuditRepository audits;
+    private final JdbcNestedService nestedService;
 
     public Object required() {
         var token = UUID.randomUUID().toString();
@@ -72,17 +72,9 @@ public class TransactionExamples {
         }
     }
     public Object nestedJdbc() {
-        var jdbcManager = new DataSourceTransactionManager(dataSource);
         var jdbc = new JdbcTemplate(dataSource);
         var token = UUID.randomUUID().toString();
-        new TransactionTemplate(jdbcManager).executeWithoutResult(outer -> {
-            insertJdbc(jdbc, token + "-outer");
-            var nested = new TransactionTemplate(jdbcManager);
-            nested.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
-            try {
-                nested.executeWithoutResult(inner -> { insertJdbc(jdbc, token + "-inner"); throw new DemoRollback(); });
-            } catch (DemoRollback expected) { /* Only the savepoint is rolled back. */ }
-        });
+        nestedService.completeOuterAfterInnerFailure(token);
         String countSql = "select count(*) from demo_identity_row where name = ?";
         SqlTrace.recordJdbc(countSql);
         int outerRows = jdbc.queryForObject(countSql, Integer.class, token + "-outer");
@@ -121,9 +113,7 @@ public class TransactionExamples {
         var jdbc = new JdbcTemplate(dataSource);
         try {
             new TransactionTemplate(manager).executeWithoutResult(outer -> {
-                var suspended = new TransactionTemplate(manager);
-                suspended.setPropagationBehavior(TransactionDefinition.PROPAGATION_NOT_SUPPORTED);
-                suspended.executeWithoutResult(noTransaction -> insertJdbc(jdbc, token)); // Autocommit!
+                steps.writeWithoutTransaction(token);
                 throw new DemoRollback();
             });
         } catch (DemoRollback expected) { }
